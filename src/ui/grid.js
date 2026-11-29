@@ -20,24 +20,27 @@ export class SequencerView {
     const meter = TIME_SIGNATURES['4/4'];
     const prog = getProgression(state.progressionId);
     const inst = getInstrument(state.instrument);
+    const stepsPerBar = meter.beatsPerBar * meter.subPerBeat;
     const cues = resolveDrillCueIndices({
       patternKey: state.patternKey,
       barsPerCycle: prog.bars,
       entryBarIndex: prog.entryBarIndex,
-      stepsPerBar: meter.beatsPerBar * meter.subPerBeat,
+      stepsPerBar,
+      subPerBeat: meter.subPerBeat,
       muteTest: state.muteTest,
     });
 
     // 1. Rebuild Bar Progression Chips (2-bar or 4-bar)
     this.barPillsEl.innerHTML = '';
     this.barChipEls = [];
+    const entryBar = Math.floor(cues.singCycleStep / stepsPerBar);
     for (let b = 0; b < prog.bars; b++) {
       const chip = document.createElement('span');
       const isSilentBar = b === cues.silentBarIndex;
       chip.className = `bar-chip${isSilentBar ? ' is-silent-chip' : ''}`;
       const chord = getChordForBar(state.progressionId, b);
 
-      const isEntryBar = !state.muteTest && b === Math.floor(cues.singCycleStep / (meter.beatsPerBar * meter.subPerBeat));
+      const isEntryBar = !state.muteTest && !cues.isEveryBeat && b === entryBar;
       let labelHtml = `<span>小節 ${b + 1}</span>`;
       if (isSilentBar) {
         labelHtml += `<span class="chord-tag">靜音</span>`;
@@ -58,18 +61,20 @@ export class SequencerView {
     // 2. Rebuild 8-Step Hardware Sequencer Keys
     this.gridEl.innerHTML = '';
     this.stepEls = [];
+    const singSet = new Set(cues.singBarSteps);
 
     meter.stepLabels.forEach((label, idx) => {
       const el = document.createElement('div');
       const isMain = idx % meter.subPerBeat === 0;
       const isBreath = idx === cues.breathBarStep;
-      const isSing = idx === cues.singBarStep;
+      const isSing = singSet.has(idx);
 
       let roleClass = '';
       let roleHtml = '<span class="step-role"></span>';
       if (isSing) {
         roleClass = 'role-sing';
-        roleHtml = `<span class="step-role is-sing">${state.muteTest ? '回歸' : '進唱'}</span>`;
+        const tag = state.muteTest ? '回歸' : (cues.isEveryBeat ? '點拍' : '進唱');
+        roleHtml = `<span class="step-role is-sing">${tag}</span>`;
       } else if (isBreath) {
         roleClass = 'role-breath';
         roleHtml = `<span class="step-role is-breath">${state.muteTest ? '預備' : '吸氣'}</span>`;
@@ -95,6 +100,7 @@ export class SequencerView {
       barsPerCycle: prog.bars,
       entryBarIndex: prog.entryBarIndex,
       stepsPerBar: meter.beatsPerBar * meter.subPerBeat,
+      subPerBeat: meter.subPerBeat,
       muteTest: state.muteTest,
     });
 
@@ -114,6 +120,11 @@ export class SequencerView {
       return;
     }
 
+    if (cues.isEveryBeat) {
+      this.liveCueEl.innerHTML = '<strong>每拍跟打暖身</strong> — 跟著 1、2、3、4 連續穩定點下去，先讓身體進入慣性';
+      return;
+    }
+
     if (cycleStep === cues.breathCycleStep) {
       this.liveCueEl.innerHTML = '<strong>吸氣點</strong> — 快速放鬆吸氣，準備預判進唱';
     } else if (cycleStep === cues.singCycleStep) {
@@ -129,6 +140,8 @@ export class SequencerView {
     const inst = getInstrument(state.instrument);
     this.barChipEls.forEach((chip) => chip.classList.remove('is-current'));
     this.stepEls.forEach((el) => el.classList.remove('is-active', 'is-silent'));
-    this.liveCueEl.textContent = `按「開始」聽 1 小節抓速度，再預判進唱點同時落下（目前：${inst.label}）`;
+    this.liveCueEl.textContent = state.patternKey === 'everyBeat' && !state.muteTest
+      ? `按「開始」，跟著 1、2、3、4 每拍連續按下（目前：${inst.label}）`
+      : `按「開始」聽 1 小節抓速度，再預判進唱點同時落下（目前：${inst.label}）`;
   }
 }

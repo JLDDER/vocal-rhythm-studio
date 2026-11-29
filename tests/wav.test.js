@@ -30,7 +30,7 @@ test('iOS silent unlocker, test chime, and all fallback instrument WAV URIs are 
 
   const bank = buildFallbackWavUris();
   const expectedKeys = [
-    'kick1', 'kick3', 'snare', 'hihat', 'rim', 'subclick', 'ping',
+    'kick1', 'kick3', 'snare', 'hihat', 'rim', 'woodHi', 'woodLo', 'subclick', 'ping',
     'piano_C', 'piano_Fmaj7', 'piano_G', 'piano_Am', 'piano_F',
     'guitar_C', 'guitar_Fmaj7', 'guitar_G', 'guitar_Am', 'guitar_F',
   ];

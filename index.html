@@ -108,7 +108,7 @@
             </div>
 
             <div class="meter-rail" aria-hidden="true">
-              <div class="meter-sweetspot"></div>
+              <div id="meterSweetspot" class="meter-sweetspot"></div>
               <div class="meter-centerline"></div>
               <div id="meterScatter" class="meter-scatter"></div>
               <div id="meterNeedle" class="meter-needle" style="left: 50%;"></div>
@@ -116,7 +116,7 @@
 
             <div class="meter-scale">
               <span>-200ms 搶拍</span>
-              <span>0 精準</span>
+              <span>0 在拍上</span>
               <span>拖拍 +200ms</span>
             </div>
           </div>
@@ -133,17 +133,25 @@
         <div class="panel-band">
           <h2 class="section-label">
             <span>伴奏樂器</span>
-            <span class="section-note">由易到難</span>
+            <span class="section-note">單音暖身 → 樂器實戰</span>
           </h2>
           <div id="instrumentGrid" class="seg-grid-4" role="group" aria-label="選擇伴奏樂器"></div>
         </div>
 
         <div class="panel-band">
           <h2 class="section-label">
-            <span>進唱時機</span>
+            <span>練習與進唱時機</span>
             <span id="patternNote" class="section-note"></span>
           </h2>
           <div id="patternGrid" class="seg-grid-4" role="group" aria-label="選擇進唱時機"></div>
+        </div>
+
+        <div class="panel-band">
+          <h2 class="section-label">
+            <span>判定寬容度</span>
+            <span class="section-note">真實唱歌 ±70ms 內即自然在拍上</span>
+          </h2>
+          <div id="toleranceGrid" class="seg-grid-3" role="group" aria-label="選擇判定寬容度"></div>
         </div>
 
         <div class="panel-band">

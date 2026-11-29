@@ -4,7 +4,7 @@
  */
 
 export const STORAGE_KEY = 'vocal_rhythm_studio_state';
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 
 export const DEFAULT_STATE = Object.freeze({
   version: SCHEMA_VERSION,
@@ -12,6 +12,7 @@ export const DEFAULT_STATE = Object.freeze({
   instrument: 'drums',
   progressionId: 'twoBar',
   patternKey: 'downbeat',
+  tolerance: 'standard', // 'relaxed' | 'standard' | 'strict'
   muteTest: false,
   subClickGuide: false,
   pingEnabled: false,
@@ -20,9 +21,10 @@ export const DEFAULT_STATE = Object.freeze({
   checks: {},
 });
 
-const VALID_INSTRUMENTS = new Set(['drums', 'piano', 'guitar', 'backbeat']);
+const VALID_INSTRUMENTS = new Set(['woodblock', 'drums', 'piano', 'guitar', 'backbeat']);
 const VALID_PROGRESSIONS = new Set(['twoBar', 'fourBarPop']);
-const VALID_PATTERNS = new Set(['downbeat', 'offbeat', 'beat2', 'pickup']);
+const VALID_PATTERNS = new Set(['everyBeat', 'downbeat', 'offbeat', 'beat2', 'pickup']);
+const VALID_TOLERANCES = new Set(['relaxed', 'standard', 'strict']);
 const VALID_THEMES = new Set(['auto', 'light', 'dark']);
 
 export function sanitizeState(raw) {
@@ -48,6 +50,7 @@ export function sanitizeState(raw) {
     instrument: VALID_INSTRUMENTS.has(src.instrument) ? src.instrument : DEFAULT_STATE.instrument,
     progressionId: VALID_PROGRESSIONS.has(src.progressionId) ? src.progressionId : DEFAULT_STATE.progressionId,
     patternKey: VALID_PATTERNS.has(src.patternKey) ? src.patternKey : DEFAULT_STATE.patternKey,
+    tolerance: VALID_TOLERANCES.has(src.tolerance) ? src.tolerance : DEFAULT_STATE.tolerance,
     muteTest: Boolean(src.muteTest),
     subClickGuide: Boolean(src.subClickGuide),
     pingEnabled: Boolean(src.pingEnabled),

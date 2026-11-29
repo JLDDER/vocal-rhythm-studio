@@ -1,5 +1,5 @@
 /* Vocal Rhythm Studio — Offline-First Service Worker */
-const CACHE_NAME = 'vocal-rhythm-studio-v1';
+const CACHE_NAME = 'vocal-rhythm-studio-v2';
 
 const APP_ASSETS = [
   './',
@@ -20,6 +20,7 @@ const APP_ASSETS = [
   './src/audio/wav.js',
   './src/audio/engine.js',
   './src/audio/instruments/registry.js',
+  './src/audio/instruments/woodblock.js',
   './src/audio/instruments/drums.js',
   './src/audio/instruments/piano.js',
   './src/audio/instruments/guitar.js',

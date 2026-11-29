@@ -1,17 +1,53 @@
 /**
- * Pure-function timing evaluation and smart Bluetooth/device offset detector.
+ * Pure-function timing evaluation, realistic vocal tolerance tiers, and smart Bluetooth calibration.
  * Input-source agnostic: works identically for touch, keyboard, or future V2 microphone onset detection.
  */
 
-export const DEFAULT_THRESHOLDS = Object.freeze({
-  perfectMs: 48,
-  closeMs: 115,
-  maxEvalMs: 340,
+export const TOLERANCE_TIERS = Object.freeze({
+  relaxed: {
+    id: 'relaxed',
+    label: '入門寬鬆',
+    rangeLabel: '±90ms',
+    perfectMs: 45,
+    goodMs: 90,
+    closeMs: 150,
+    maxEvalMs: 360,
+  },
+  standard: {
+    id: 'standard',
+    label: '標準練唱',
+    rangeLabel: '±70ms',
+    perfectMs: 35,
+    goodMs: 70,
+    closeMs: 130,
+    maxEvalMs: 340,
+  },
+  strict: {
+    id: 'strict',
+    label: '專業嚴格',
+    rangeLabel: '±45ms',
+    perfectMs: 22,
+    goodMs: 45,
+    closeMs: 100,
+    maxEvalMs: 320,
+  },
 });
+
+export function getToleranceTier(id) {
+  return TOLERANCE_TIERS[id] || TOLERANCE_TIERS.standard;
+}
+
+export const DEFAULT_THRESHOLDS = TOLERANCE_TIERS.standard;
 
 /**
  * Evaluates a trigger timestamp against candidate target beat timestamps
  * after compensating for output audio latency.
+ * Zones:
+ * - 'perfect' (<= perfectMs): Dead center ("神準")
+ * - 'good' (<= goodMs): Musically on-beat ("在拍上") — counts as a hit!
+ * - 'close' (<= closeMs): Slightly early/late
+ * - 'far' (<= maxEvalMs): Noticeably early/late
+ * - 'miss' (> maxEvalMs): Off target beat
  */
 export function evaluateTiming({
   triggerTimeSec,
@@ -24,6 +60,7 @@ export function evaluateTiming({
       diffMs: 0,
       absMs: 0,
       zone: 'miss',
+      isHit: false,
       direction: 'none',
       meterPct: 50,
       isEvaluated: false,
@@ -45,6 +82,7 @@ export function evaluateTiming({
       diffMs: 0,
       absMs: 0,
       zone: 'miss',
+      isHit: false,
       direction: 'none',
       meterPct: 50,
       isEvaluated: false,
@@ -56,8 +94,11 @@ export function evaluateTiming({
   const clamped = Math.max(-200, Math.min(200, diffMs));
   const meterPct = 50 + (clamped / 200) * 44;
 
+  const goodMs = Number.isFinite(thresholds.goodMs) ? thresholds.goodMs : thresholds.perfectMs;
+
   let zone = 'miss';
   if (absMs <= thresholds.perfectMs) zone = 'perfect';
+  else if (absMs <= goodMs) zone = 'good';
   else if (absMs <= thresholds.closeMs) zone = 'close';
   else if (absMs <= thresholds.maxEvalMs) zone = 'far';
 
@@ -67,10 +108,21 @@ export function evaluateTiming({
     diffMs,
     absMs,
     zone,
+    isHit: zone === 'perfect' || zone === 'good',
     direction,
     meterPct,
     isEvaluated: absMs <= thresholds.maxEvalMs,
   };
+}
+
+/**
+ * Computes average offset (ms) across recent evaluated taps so singers can see
+ * whether they have a consistent directional bias (rushing/dragging/Bluetooth lag).
+ */
+export function computeAverageOffsetMs(recentDiffsMs) {
+  if (!Array.isArray(recentDiffsMs) || recentDiffsMs.length === 0) return null;
+  const sum = recentDiffsMs.reduce((acc, v) => acc + v, 0);
+  return Math.round(sum / recentDiffsMs.length);
 }
 
 /**
@@ -85,8 +137,8 @@ export function suggestLatencyCalibration(recentDiffsMs, currentOffsetMs) {
   const avg = recentDiffsMs.reduce((sum, v) => sum + v, 0) / recentDiffsMs.length;
   const spread = Math.max(...recentDiffsMs) - Math.min(...recentDiffsMs);
 
-  // Trigger only when taps are tightly clustered (spread <= 90ms) yet systematically off by >= 65ms
-  if (Math.abs(avg) < 65 || spread > 90) {
+  // Trigger only when taps are tightly clustered (spread <= 95ms) yet systematically off by >= 60ms
+  if (Math.abs(avg) < 60 || spread > 95) {
     return null;
   }
 

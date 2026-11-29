@@ -12,7 +12,6 @@ export const TIME_SIGNATURES = {
     subPerBeat: 2,
     stepLabels: ['1', '&', '2', '&', '3', '&', '4', '&'],
   },
-  // Reserved for V2 multi-meter UI selector (Clock already supports arbitrary meters):
   '3/4': {
     id: '3/4',
     label: '3/4 拍',
@@ -23,13 +22,21 @@ export const TIME_SIGNATURES = {
 };
 
 export const ENTRY_PATTERNS = {
+  everyBeat: {
+    id: 'everyBeat',
+    label: '每拍跟打',
+    shortBeat: '1·2·3·4',
+    breathLabel: '連續鎖拍暖身（每拍皆測）',
+    hint: '跟著 1、2、3、4 每拍連續按下',
+    fullWidth: true,
+    everyMainBeat: true,
+  },
   downbeat: {
     id: 'downbeat',
     label: '正拍進',
     shortBeat: '1',
     breathLabel: '4& 吸氣',
     hint: '4& 吸氣 → 1 開口',
-    /** Step offset relative to entryBarIndex start (can be negative for previous bar). */
     breathOffset: -1,
     singOffset: 0,
   },
@@ -72,12 +79,12 @@ export const TEMPO_PRESETS = [
 export const DAILY_CHECKLIST = [
   {
     id: 'c1',
-    stage: '鼓組 · 正拍進',
-    desc: '78 BPM，腳尖輕點，連續 5 次命中精準區（±48ms）',
+    stage: '木魚單音 · 每拍跟打暖身',
+    desc: '78 BPM，跟著「答—嗒—嗒—嗒」連續跟打 16 下穩住速度',
   },
   {
     id: 'c2',
-    stage: '鼓組 · 後半拍 1&',
+    stage: '鼓組 · 正拍與後半拍 1&',
     desc: '第 1 拍吸氣、1& 開口唱「啦—」並同步按下觸控板',
   },
   {
@@ -98,7 +105,7 @@ export const DAILY_CHECKLIST = [
 ];
 
 /**
- * Resolves exact cycle step indices for breath cue, vocal entry target,
+ * Resolves exact cycle step indices for breath cue, vocal entry target(s),
  * and silent-bar mute mask given current progression & mute-test mode.
  */
 export function resolveDrillCueIndices({
@@ -106,35 +113,62 @@ export function resolveDrillCueIndices({
   barsPerCycle,
   entryBarIndex,
   stepsPerBar,
+  subPerBeat = 2,
   muteTest,
 }) {
   const totalSteps = barsPerCycle * stepsPerBar;
 
   if (muteTest) {
-    // Last bar of the cycle is silent; target is Beat 1 of Bar 0 (return after silence)
     const silentBarIndex = barsPerCycle - 1;
     return {
       totalSteps,
+      isEveryBeat: false,
       breathCycleStep: totalSteps - 1,
       singCycleStep: 0,
+      targetCycleSteps: [0],
       breathBarStep: stepsPerBar - 1,
-      singBarStep: 0,
+      singBarSteps: [0],
       silentBarIndex,
       hint: `第 ${silentBarIndex + 1} 小節靜音 → 預判回歸第 1 拍`,
     };
   }
 
   const pat = ENTRY_PATTERNS[patternKey] || ENTRY_PATTERNS.downbeat;
+
+  if (pat.everyMainBeat) {
+    const targetCycleSteps = [];
+    for (let s = 0; s < totalSteps; s += subPerBeat) {
+      targetCycleSteps.push(s);
+    }
+    const singBarSteps = [];
+    for (let s = 0; s < stepsPerBar; s += subPerBeat) {
+      singBarSteps.push(s);
+    }
+    return {
+      totalSteps,
+      isEveryBeat: true,
+      breathCycleStep: -1,
+      singCycleStep: 0,
+      targetCycleSteps,
+      breathBarStep: -1,
+      singBarSteps,
+      silentBarIndex: -1,
+      hint: pat.hint,
+    };
+  }
+
   const entryBase = entryBarIndex * stepsPerBar;
   const breathCycleStep = (entryBase + pat.breathOffset + totalSteps) % totalSteps;
   const singCycleStep = (entryBase + pat.singOffset + totalSteps) % totalSteps;
 
   return {
     totalSteps,
+    isEveryBeat: false,
     breathCycleStep,
     singCycleStep,
+    targetCycleSteps: [singCycleStep],
     breathBarStep: breathCycleStep % stepsPerBar,
-    singBarStep: singCycleStep % stepsPerBar,
+    singBarSteps: [singCycleStep % stepsPerBar],
     silentBarIndex: -1,
     hint: pat.hint,
   };

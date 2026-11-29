@@ -8,12 +8,14 @@
 
 import { buildSilentWavDataUri, buildTestChimeWavDataUri, buildFallbackWavUris } from './wav.js';
 import { registerInstrument, getInstrument } from './instruments/registry.js';
+import { WoodblockPlugin } from './instruments/woodblock.js';
 import { DrumsPlugin, playKick } from './instruments/drums.js';
 import { PianoPlugin } from './instruments/piano.js';
 import { GuitarPlugin } from './instruments/guitar.js';
 import { BackbeatPlugin } from './instruments/backbeat.js';
 
-// Register built-in accompaniment plugins
+// Register built-in accompaniment plugins (simplest single-transient -> advanced groove)
+registerInstrument(WoodblockPlugin);
 registerInstrument(DrumsPlugin);
 registerInstrument(PianoPlugin);
 registerInstrument(GuitarPlugin);
@@ -52,9 +54,10 @@ export class AudioEngine {
     if (this.mode !== 'webaudio' || !this.ctx) return 0;
     const base = Number.isFinite(this.ctx.baseLatency) ? this.ctx.baseLatency : 0;
     const out = Number.isFinite(this.ctx.outputLatency) ? this.ctx.outputLatency : 0;
-    const sum = base + out;
-    if (!Number.isFinite(sum) || sum < 0) return 0;
-    return Math.min(0.35, sum);
+    // Per W3C Web Audio spec, outputLatency already covers internal pipeline latency when > 0
+    const lat = out > 0 ? out : base;
+    if (!Number.isFinite(lat) || lat < 0) return 0;
+    return Math.min(0.35, lat);
   }
 
   getDiagnostics() {

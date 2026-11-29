@@ -95,4 +95,15 @@ test('resolveDrillCueIndices handles 4-bar entry, pickup wrap-around, and silent
   });
   assert.equal(silent4Bar.silentBarIndex, 3); // Bar 4 muted
   assert.equal(silent4Bar.singCycleStep, 0);  // Return on Bar 1 Beat 1
+
+  const everyBeat2Bar = resolveDrillCueIndices({
+    patternKey: 'everyBeat',
+    barsPerCycle: 2,
+    entryBarIndex: 1,
+    stepsPerBar: 8,
+    muteTest: false,
+  });
+  assert.equal(everyBeat2Bar.isEveryBeat, true);
+  assert.deepEqual(everyBeat2Bar.singBarSteps, [0, 2, 4, 6]);
+  assert.deepEqual(everyBeat2Bar.targetCycleSteps, [0, 2, 4, 6, 8, 10, 12, 14]);
 });

@@ -95,19 +95,28 @@ export class RhythmClock {
     this.lastVisualStep = -1;
   }
 
+  getTargetTimestamps(targetCycleStep) {
+    return this.getTargetTimestampsForSteps([targetCycleStep]);
+  }
+
   /**
    * Returns all candidate audio timestamps (past buffered + next upcoming)
-   * for a given target step within the cycle, enabling accurate early/late scoring.
+   * across one or more target cycle steps (e.g., single vocal entry OR every main beat).
    */
-  getTargetTimestamps(targetCycleStep) {
+  getTargetTimestampsForSteps(targetCycleSteps) {
     const cycleSteps = this.getCycleSteps();
-    const normalizedTarget = ((targetCycleStep % cycleSteps) + cycleSteps) % cycleSteps;
-    const past = this.scheduledByStep.get(normalizedTarget) || [];
+    const stepDur = this.getStepDurationSec();
+    const out = [];
 
-    const stepsAhead = (normalizedTarget - this.nextStep + cycleSteps) % cycleSteps;
-    const upcoming = this.nextStepTime + stepsAhead * this.getStepDurationSec();
+    for (const rawStep of targetCycleSteps) {
+      const normalized = ((rawStep % cycleSteps) + cycleSteps) % cycleSteps;
+      const past = this.scheduledByStep.get(normalized);
+      if (past && past.length) out.push(...past);
+      const stepsAhead = (normalized - this.nextStep + cycleSteps) % cycleSteps;
+      out.push(this.nextStepTime + stepsAhead * stepDur);
+    }
 
-    return [...past, upcoming];
+    return out;
   }
 
   _tickScheduler() {

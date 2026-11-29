@@ -44,7 +44,7 @@ function createStrictMockCtx() {
 
 test('All registered instruments synthesize safely across 2-bar and 4-bar progressions', () => {
   const instruments = listInstruments();
-  assert.equal(instruments.length, 4);
+  assert.equal(instruments.length, 5);
 
   const ctx = createStrictMockCtx();
   const dest = {};

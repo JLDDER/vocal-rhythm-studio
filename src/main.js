@@ -5,7 +5,13 @@
 
 import { createStore } from './state/store.js';
 import { RhythmClock } from './core/clock.js';
-import { evaluateTiming, suggestLatencyCalibration } from './core/evaluator.js';
+import {
+  TOLERANCE_TIERS,
+  getToleranceTier,
+  evaluateTiming,
+  computeAverageOffsetMs,
+  suggestLatencyCalibration,
+} from './core/evaluator.js';
 import { TriggerBus, createPointerPadSource, createSpacebarSource } from './input/triggerBus.js';
 import { AudioEngine } from './audio/engine.js';
 import { listInstruments, getInstrument } from './audio/instruments/registry.js';
@@ -43,6 +49,7 @@ const tempoPresetStrip = document.getElementById('tempoPresetStrip');
 const instrumentGrid = document.getElementById('instrumentGrid');
 const patternGrid = document.getElementById('patternGrid');
 const patternNote = document.getElementById('patternNote');
+const toleranceGrid = document.getElementById('toleranceGrid');
 const progressionGrid = document.getElementById('progressionGrid');
 
 const muteSwitch = document.getElementById('muteSwitch');
@@ -105,6 +112,7 @@ const meterView = new MeterView({
   tapTitleEl: document.getElementById('tapPadTitle'),
   feedbackEl: document.getElementById('tapFeedback'),
   streakEl: document.getElementById('streakReadout'),
+  sweetspotEl: document.getElementById('meterSweetspot'),
   scatterEl: document.getElementById('meterScatter'),
   needleEl: document.getElementById('meterNeedle'),
   calBannerEl: document.getElementById('calBanner'),
@@ -125,6 +133,7 @@ function getCurrentCues() {
     barsPerCycle: prog.bars,
     entryBarIndex: prog.entryBarIndex,
     stepsPerBar: meter.beatsPerBar * meter.subPerBeat,
+    subPerBeat: meter.subPerBeat,
     muteTest: s.muteTest,
   });
 }
@@ -152,13 +161,12 @@ const clock = new RhythmClock({
   },
 });
 
-// --- Wake Lock (keeps iPhone screen awake while actively practicing) ---
 async function acquireWakeLock() {
   if (!navigator.wakeLock || typeof navigator.wakeLock.request !== 'function') return;
   try {
     session.wakeLock = await navigator.wakeLock.request('screen');
   } catch {
-    // Ignore if low-power mode or unsupported
+    // Ignore
   }
 }
 
@@ -254,11 +262,14 @@ function stopPlayback() {
 }
 
 function resetPracticeStats() {
+  const s = store.get();
+  const cues = getCurrentCues();
+  const tier = getToleranceTier(s.tolerance);
   session.hits = 0;
   session.total = 0;
   session.recentDiffs = [];
   session.suggestedCalMs = null;
-  meterView.reset(store.get().muteTest);
+  meterView.reset({ muteTest: s.muteTest, isEveryBeat: cues.isEveryBeat, tier });
 }
 
 // --- Input Trigger Bus (Touch + Keyboard; V2 Mic Onset plugs straight in here) ---
@@ -277,28 +288,33 @@ triggerBus.onTrigger(({ timestampSec }) => {
   }
 
   const cues = getCurrentCues();
-  const candidates = clock.getTargetTimestamps(cues.singCycleStep);
+  const tier = getToleranceTier(s.tolerance);
+  const candidates = clock.getTargetTimestampsForSteps(cues.targetCycleSteps);
   const result = evaluateTiming({
     triggerTimeSec: timestampSec,
     targetTimestamps: candidates,
     outputLatencySec: getTotalOutputLatencySec(),
+    thresholds: tier,
   });
 
   session.total += 1;
-  if (result.zone === 'perfect') session.hits += 1;
+  if (result.isHit) session.hits += 1;
 
   if (result.isEvaluated) {
     session.recentDiffs.push(result.diffMs);
     if (session.recentDiffs.length > 5) session.recentDiffs.shift();
   }
 
+  const avgOffsetMs = computeAverageOffsetMs(session.recentDiffs);
   const cal = suggestLatencyCalibration(session.recentDiffs, s.manualOffsetMs);
   session.suggestedCalMs = cal ? cal.suggestedOffsetMs : null;
 
   meterView.renderResult(result, {
     recentDiffs: session.recentDiffs,
+    avgOffsetMs,
     hits: session.hits,
     total: session.total,
+    tier,
     calibrationSuggestion: cal,
   });
 });
@@ -326,12 +342,12 @@ function buildControlLists() {
     tempoPresetStrip.appendChild(btn);
   });
 
-  // Instrument plugins
+  // Instrument plugins (Woodblock spans full width on top, followed by 2x2 instruments)
   instrumentGrid.innerHTML = '';
   listInstruments().forEach((inst) => {
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = 'seg-btn';
+    btn.className = `seg-btn${inst.id === 'woodblock' ? ' seg-span-full' : ''}`;
     btn.dataset.inst = inst.id;
     btn.innerHTML = `<span class="seg-main">${inst.label}</span><span class="seg-sub">${inst.level} · ${inst.subtitle}</span>`;
     btn.addEventListener('click', () => {
@@ -341,12 +357,12 @@ function buildControlLists() {
     instrumentGrid.appendChild(btn);
   });
 
-  // Entry patterns
+  // Entry patterns (Every-Beat spans full width on top, followed by 2x2 entry points)
   patternGrid.innerHTML = '';
   Object.values(ENTRY_PATTERNS).forEach((pat) => {
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = 'seg-btn';
+    btn.className = `seg-btn${pat.fullWidth ? ' seg-span-full' : ''}`;
     btn.dataset.pat = pat.id;
     btn.innerHTML = `<span class="seg-main">${pat.label}（${pat.shortBeat}）</span><span class="seg-sub">${pat.breathLabel}</span>`;
     btn.addEventListener('click', () => {
@@ -356,6 +372,22 @@ function buildControlLists() {
       btn.blur();
     });
     patternGrid.appendChild(btn);
+  });
+
+  // Tolerance tiers (Relaxed / Standard / Strict)
+  toleranceGrid.innerHTML = '';
+  Object.values(TOLERANCE_TIERS).forEach((tier) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'seg-btn is-centered';
+    btn.dataset.tol = tier.id;
+    btn.innerHTML = `<span class="seg-main">${tier.label}</span><span class="seg-sub">${tier.rangeLabel}</span>`;
+    btn.addEventListener('click', () => {
+      store.update({ tolerance: tier.id });
+      resetPracticeStats();
+      btn.blur();
+    });
+    toleranceGrid.appendChild(btn);
   });
 
   // Chord progressions (2-bar vs 4-bar)
@@ -422,6 +454,10 @@ function syncUI(s) {
   });
   patternNote.textContent = s.muteTest ? '靜音考驗鎖定測試回歸第 1 拍' : '';
 
+  toleranceGrid.querySelectorAll('button').forEach((btn) => {
+    btn.classList.toggle('is-selected', btn.dataset.tol === s.tolerance);
+  });
+
   progressionGrid.querySelectorAll('button').forEach((btn) => {
     btn.classList.toggle('is-selected', btn.dataset.prog === s.progressionId);
   });
@@ -434,7 +470,7 @@ function syncUI(s) {
   subClickSwitch.setAttribute('aria-pressed', String(inst.supportsSubClick && s.subClickGuide));
   subClickDesc.textContent = inst.supportsSubClick
     ? '於 & 後半拍加入柔和導引點，練穩後可關閉'
-    : '鼓組已內建 & 細分 Hi-hat，切換至鋼琴／吉他／反拍時可啟用';
+    : '鼓組已內建 & 細分 Hi-hat，切換其他樂器時可啟用';
 
   const sign = s.manualOffsetMs >= 0 ? '+' : '';
   latValue.textContent = `${sign}${s.manualOffsetMs} ms`;
@@ -454,7 +490,12 @@ function syncUI(s) {
   } else {
     sequencerView.resetVisual(s);
   }
-  meterView.syncMode(s.muteTest);
+  const cues = getCurrentCues();
+  meterView.syncMode({
+    muteTest: s.muteTest,
+    isEveryBeat: cues.isEveryBeat,
+    tier: getToleranceTier(s.tolerance),
+  });
 }
 
 // --- Bind Events ---
@@ -537,7 +578,6 @@ resetChecksBtn.addEventListener('click', () => {
   resetChecksBtn.blur();
 });
 
-// Cleanly pause when mobile screen locks or user switches apps (prevents iOS interrupted audio bursts)
 document.addEventListener('visibilitychange', () => {
   if (document.hidden && session.isPlaying) {
     stopPlayback();
@@ -559,7 +599,6 @@ initInstallModal({
   getDiagnostics: () => audioEngine.getDiagnostics(),
 });
 
-// Register offline-first Service Worker when served over HTTPS / localhost
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('./sw.js').catch(() => {});

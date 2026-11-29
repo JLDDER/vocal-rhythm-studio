@@ -108,6 +108,14 @@ export function buildFallbackWavUris() {
       Math.sin(2 * Math.PI * 1050 * t) * Math.exp(-t * 70) * 0.45 +
       (Math.random() * 2 - 1) * Math.exp(-t * 110) * 0.18
     ),
+    woodHi: synthSamples(sr, 0.045, (t) =>
+      Math.sin(2 * Math.PI * 1240 * t) * Math.exp(-t * 90) * 0.62 +
+      Math.sin(2 * Math.PI * 2500 * t) * Math.exp(-t * 150) * 0.16
+    ),
+    woodLo: synthSamples(sr, 0.04, (t) =>
+      Math.sin(2 * Math.PI * 840 * t) * Math.exp(-t * 95) * 0.52 +
+      Math.sin(2 * Math.PI * 1700 * t) * Math.exp(-t * 160) * 0.12
+    ),
     subclick: synthSamples(sr, 0.035, (t) => Math.sin(2 * Math.PI * 1450 * t) * Math.exp(-t * 110) * 0.16),
     ping: synthSamples(sr, 0.075, (t) => Math.sin(2 * Math.PI * 587.33 * t) * Math.exp(-t * 45) * 0.3),
   };
