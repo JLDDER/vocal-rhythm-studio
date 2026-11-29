@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>拍子練習室 — 唱歌節奏與進點訓練工具</title>
+  <meta name="description" content="專為學唱歌設計的拍子、細分拍、吸氣點與進唱時機練習室，支援鼓組、鋼琴、吉他與 2·4 反拍節拍器，可安裝於 iPhone 主畫面離線練習。" />
+  <meta name="theme-color" content="#f2f1ec" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#121210" media="(prefers-color-scheme: dark)" />
+
+  <!-- iPhone / iOS Standalone Web App (PWA) -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="拍子練習室" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./assets/icon-180.png" />
+  <link rel="icon" type="image/svg+xml" href="./assets/icon.svg" />
+
+  <link rel="stylesheet" href="./styles/tokens.css" />
+  <link rel="stylesheet" href="./styles/app.css" />
+</head>
+<body>
+  <!-- Hidden looping silent WAV element to promote iOS Safari into Media Playback session -->
+  <audio id="iosPlaybackUnlocker" playsinline webkit-playsinline loop preload="auto"></audio>
+
+  <div class="app-shell">
+    <!-- Top Studio Header -->
+    <header class="topbar">
+      <div class="brand">
+        <h1 class="brand-title">拍子練習室</h1>
+        <span class="brand-meter">4/4</span>
+      </div>
+
+      <div class="topbar-actions">
+        <button id="soundCheckBtn" type="button" class="tool-btn" aria-label="測試與解鎖手機音訊">
+          <span id="soundIconSlot"></span>
+          <span id="soundCheckLabel">測聲音</span>
+        </button>
+        <button id="installBtn" type="button" class="tool-btn" aria-label="iPhone 加入主畫面與音訊診斷">
+          <span id="installIconSlot"></span>
+          <span>安裝</span>
+        </button>
+        <button id="themeBtn" type="button" class="tool-btn icon-only" aria-label="切換深淺色主題" title="切換深淺色主題">
+          <span id="themeIconSlot"></span>
+        </button>
+      </div>
+    </header>
+
+    <div id="statusBanner" class="status-banner is-hidden" role="status">
+      <span id="statusBannerText"></span>
+    </div>
+
+    <main class="workspace">
+      <!-- Left / Top Primary Console: Transport + Sequencer + Tap Pad -->
+      <section class="console-panel" aria-label="主要節奏練習台">
+        <!-- Transport & Sculptural Tempo Strip -->
+        <div class="panel-band">
+          <div class="transport-row">
+            <button id="playBtn" type="button" class="play-btn">開始</button>
+
+            <div class="tempo-readout" aria-label="速度控制">
+              <button id="bpmMinus" type="button" class="nudge-btn" aria-label="降低 2 BPM">−</button>
+              <div class="bpm-figure">
+                <span id="bpmNumber" class="bpm-number">78</span>
+                <span class="bpm-unit">BPM</span>
+              </div>
+              <button id="bpmPlus" type="button" class="nudge-btn" aria-label="增加 2 BPM">+</button>
+            </div>
+          </div>
+
+          <div class="tempo-slider-wrap">
+            <input
+              id="bpmSlider"
+              type="range"
+              min="55"
+              max="130"
+              value="78"
+              aria-label="調整節拍速度"
+              class="range-slider"
+            />
+            <div id="tempoPresetStrip" class="preset-strip" role="group" aria-label="常用速度預設"></div>
+          </div>
+        </div>
+
+        <!-- Bar Progression & 8-Step Sequencer -->
+        <div class="panel-band">
+          <div class="bar-strip">
+            <div id="barPills" class="bar-pills" aria-label="小節與和弦進度"></div>
+            <span id="cueSummary" class="cue-summary">4&amp; 吸氣 → 1 開口</span>
+          </div>
+
+          <div id="stepGrid" class="step-grid" role="group" aria-label="八分細分拍格"></div>
+          <p id="liveCueLine" class="live-cue-line">按「開始」聽 1 小節抓速度，再預判進唱點同時落下</p>
+        </div>
+
+        <!-- Tactile Hardware Tap Pad + Studio Timing Rail -->
+        <div class="panel-band">
+          <button id="tapPad" type="button" class="tap-pad">
+            <span id="tapPadTitle" class="tap-pad-title">預判「進唱點」同時按下</span>
+            <span class="tap-pad-sub">別等聽到才反應，與伴奏同時落下<span class="desktop-only">（空白鍵亦可觸發）</span></span>
+          </button>
+
+          <div class="meter-block">
+            <div class="meter-header">
+              <span id="tapFeedback" class="tap-feedback">預判拍點落下，即時顯示搶拍 / 拖拍毫秒數</span>
+              <span id="streakReadout" class="streak-readout"></span>
+            </div>
+
+            <div class="meter-rail" aria-hidden="true">
+              <div class="meter-sweetspot"></div>
+              <div class="meter-centerline"></div>
+              <div id="meterScatter" class="meter-scatter"></div>
+              <div id="meterNeedle" class="meter-needle" style="left: 50%;"></div>
+            </div>
+
+            <div class="meter-scale">
+              <span>-200ms 搶拍</span>
+              <span>0 精準</span>
+              <span>拖拍 +200ms</span>
+            </div>
+          </div>
+
+          <div id="calBanner" class="cal-banner is-hidden" role="status">
+            <span id="calText"></span>
+            <button id="applyAutoCalBtn" type="button" class="cal-apply-btn">套用補償</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right / Bottom Studio Configuration & Practice Checklist -->
+      <aside class="console-panel" aria-label="伴奏設定與練習清單">
+        <div class="panel-band">
+          <h2 class="section-label">
+            <span>伴奏樂器</span>
+            <span class="section-note">由易到難</span>
+          </h2>
+          <div id="instrumentGrid" class="seg-grid-4" role="group" aria-label="選擇伴奏樂器"></div>
+        </div>
+
+        <div class="panel-band">
+          <h2 class="section-label">
+            <span>進唱時機</span>
+            <span id="patternNote" class="section-note"></span>
+          </h2>
+          <div id="patternGrid" class="seg-grid-4" role="group" aria-label="選擇進唱時機"></div>
+        </div>
+
+        <div class="panel-band">
+          <h2 class="section-label">
+            <span>和弦與循環</span>
+            <span class="section-note">鋼琴／吉他適用</span>
+          </h2>
+          <div id="progressionGrid" class="seg-grid-2" role="group" aria-label="選擇和弦循環"></div>
+        </div>
+
+        <div class="panel-band">
+          <h2 class="section-label"><span>進階訓練與音訊校正</span></h2>
+          <div class="toggle-list">
+            <div class="toggle-row">
+              <div class="toggle-copy">
+                <span class="toggle-title">靜音考驗</span>
+                <span class="toggle-desc">最後 1 小節靜音自數，測試回歸第 1 拍準度</span>
+              </div>
+              <button id="muteSwitch" type="button" class="switch-btn" aria-pressed="false" aria-label="開關靜音考驗"></button>
+            </div>
+
+            <div class="toggle-row">
+              <div class="toggle-copy">
+                <span class="toggle-title">細分輔助導引</span>
+                <span id="subClickDesc" class="toggle-desc">於 &amp; 後半拍加入柔和導引點，練穩後可關閉</span>
+              </div>
+              <button id="subClickSwitch" type="button" class="switch-btn" aria-pressed="false" aria-label="開關細分輔助導引"></button>
+            </div>
+
+            <div class="toggle-row">
+              <div class="toggle-copy">
+                <span class="toggle-title">點擊回饋叮聲</span>
+                <span class="toggle-desc">預設關閉，避免手機輸出延遲干擾聽覺</span>
+              </div>
+              <button id="pingSwitch" type="button" class="switch-btn" aria-pressed="false" aria-label="開關點擊回饋叮聲"></button>
+            </div>
+
+            <div class="toggle-row">
+              <div class="toggle-copy">
+                <span class="toggle-title">耳機／藍牙補償</span>
+                <span class="toggle-desc">固定偏移時可微調或點擊上方智慧補償</span>
+              </div>
+              <div class="latency-controls">
+                <button id="latMinus" type="button" class="nudge-btn" aria-label="減少 20 毫秒補償">−</button>
+                <span id="latValue" class="lat-readout">+0 ms</span>
+                <button id="latPlus" type="button" class="nudge-btn" aria-label="增加 20 毫秒補償">+</button>
+                <button id="latReset" type="button" class="ghost-link">歸零</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel-band">
+          <h2 class="section-label">
+            <span>每日 10 分鐘闖關</span>
+            <button id="resetChecksBtn" type="button" class="ghost-link">重置進度</button>
+          </h2>
+          <div id="checklist" class="checklist"></div>
+          <div class="roadmap-footer">
+            <span id="micRoadmapIcon"></span>
+            <span>下一階段架構已預留：麥克風開口發聲自動進點偵測</span>
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- iPhone Add-to-Home-Screen Guide & Live Audio Diagnostics Dialog -->
+  <dialog id="installDialog" class="sheet-dialog" aria-labelledby="installDialogTitle">
+    <div class="sheet-head">
+      <h2 id="installDialogTitle" class="sheet-title">安裝到 iPhone 主畫面 &amp; 音訊狀態</h2>
+      <button id="closeInstallDialog" type="button" class="tool-btn icon-only" aria-label="關閉視窗">
+        <span id="closeDialogIcon"></span>
+      </button>
+    </div>
+    <div class="sheet-body">
+      <ol class="install-steps">
+        <li>使用 iPhone 的 <strong>Safari</strong> 瀏覽器開啟此網頁。</li>
+        <li>點擊底部工具列的 <strong>分享按鈕</strong>（方框加向上箭頭）。</li>
+        <li>往下滑動選單，點擊 <strong>「加入主畫面」</strong> → 右上角 <strong>「新增」</strong>。</li>
+        <li>之後從桌面圖示開啟即為全螢幕獨立 App，且支援<strong>離線練習</strong>。</li>
+      </ol>
+      <div>
+        <div class="section-label" style="margin-bottom: 6px;"><span>目前音訊診斷</span></div>
+        <dl id="diagGrid" class="diag-grid"></dl>
+      </div>
+    </div>
+  </dialog>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

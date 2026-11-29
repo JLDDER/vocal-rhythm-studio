@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#171614"/>
+  <!-- Precision hardware border ring -->
+  <rect x="28" y="28" width="456" height="456" rx="88" fill="none" stroke="#2e2e29" stroke-width="6"/>
+  <!-- 4-step studio sequencer bars (Beat 1 highlighted in Vermilion Signal) -->
+  <rect x="108" y="296" width="52" height="104" rx="12" fill="#ef5b37"/>
+  <rect x="188" y="246" width="52" height="154" rx="12" fill="#f2f1ec" opacity="0.88"/>
+  <rect x="268" y="276" width="52" height="124" rx="12" fill="#f2f1ec" opacity="0.52"/>
+  <rect x="348" y="220" width="52" height="180" rx="12" fill="#f2f1ec" opacity="0.88"/>
+  <!-- Metronome pendulum / accent pulse dot -->
+  <line x1="134" y1="256" x2="256" y2="124" stroke="#ef5b37" stroke-width="18" stroke-linecap="round"/>
+  <circle cx="256" cy="124" r="24" fill="#ef5b37"/>
+  <circle cx="134" cy="256" r="14" fill="#f2f1ec"/>
+</svg>

@@ -1,0 +1,25 @@
+{
+  "name": "拍子練習室 — Vocal Rhythm Studio",
+  "short_name": "拍子練習室",
+  "description": "專為學唱歌設計的拍子、細分拍與進唱時機練習工具，支援離線使用。",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#121210",
+  "theme_color": "#121210",
+  "lang": "zh-Hant",
+  "icons": [
+    {
+      "src": "./assets/icon-180.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "./assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

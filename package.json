@@ -1,0 +1,10 @@
+{
+  "name": "vocal-rhythm-studio",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Standalone offline-first iPhone PWA for singers to train rhythm, subdivision, breath-to-entry timing, and internal pulse.",
+  "scripts": {
+    "test": "node --test tests/*.test.js"
+  }
+}

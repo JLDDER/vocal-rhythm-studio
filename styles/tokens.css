@@ -1,0 +1,111 @@
+/* Vocal Rhythm Studio — Standalone Design Tokens
+ * Direction: Acoustic Studio Hardware (Matte Aluminum Light / Anodized Charcoal Dark)
+ * Zero external CDN dependencies; works 100% offline in iPhone PWA mode.
+ */
+
+:root {
+  /* Light Theme — Matte Studio Paper & Aluminum */
+  --bg: #f2f1ec;
+  --surface: #faf9f6;
+  --well: #e7e5dd;
+  --well-hover: #dedcd2;
+  --line: #d9d6cc;
+  --line-strong: #beb9ab;
+
+  --ink: #171614;
+  --ink-muted: #5c5952;
+  --ink-subtle: #78746b;
+
+  /* Signature Vermilion Signal (Play / Vocal Entry LED) */
+  --signal: #d6421f;
+  --signal-hover: #bd3718;
+  --signal-tint: rgba(214, 66, 31, 0.11);
+  --signal-tint-active: rgba(214, 66, 31, 0.22);
+  --signal-ink: #ffffff;
+
+  /* Breath Cue (Ochre Amber) */
+  --breath: #a86408;
+  --breath-tint: rgba(168, 100, 8, 0.11);
+  --breath-tint-active: rgba(168, 100, 8, 0.24);
+
+  /* Precision Feedback */
+  --ok: #1b784d;
+  --ok-tint: rgba(27, 120, 77, 0.13);
+  --warn: #a86408;
+  --err: #c23328;
+
+  /* Typography */
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+  --font-mono: "SF Mono", ui-monospace, "JetBrains Mono", Menlo, Consolas, monospace;
+
+  /* Structural Geometry (Restrained hardware radii) */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+
+  /* Spacing Rhythm */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #121210;
+    --surface: #1a1a17;
+    --well: #242420;
+    --well-hover: #2d2d28;
+    --line: #2e2e29;
+    --line-strong: #46463f;
+
+    --ink: #f2f1ec;
+    --ink-muted: #a6a399;
+    --ink-subtle: #827f76;
+
+    --signal: #ef5b37;
+    --signal-hover: #f66e4c;
+    --signal-tint: rgba(239, 91, 55, 0.15);
+    --signal-tint-active: rgba(239, 91, 55, 0.30);
+    --signal-ink: #121210;
+
+    --breath: #e5a33c;
+    --breath-tint: rgba(229, 163, 60, 0.14);
+    --breath-tint-active: rgba(229, 163, 60, 0.28);
+
+    --ok: #3eb87f;
+    --ok-tint: rgba(62, 184, 127, 0.16);
+    --warn: #e5a33c;
+    --err: #ef6156;
+  }
+}
+
+:root[data-theme="dark"] {
+  --bg: #121210;
+  --surface: #1a1a17;
+  --well: #242420;
+  --well-hover: #2d2d28;
+  --line: #2e2e29;
+  --line-strong: #46463f;
+
+  --ink: #f2f1ec;
+  --ink-muted: #a6a399;
+  --ink-subtle: #827f76;
+
+  --signal: #ef5b37;
+  --signal-hover: #f66e4c;
+  --signal-tint: rgba(239, 91, 55, 0.15);
+  --signal-tint-active: rgba(239, 91, 55, 0.30);
+  --signal-ink: #121210;
+
+  --breath: #e5a33c;
+  --breath-tint: rgba(229, 163, 60, 0.14);
+  --breath-tint-active: rgba(229, 163, 60, 0.28);
+
+  --ok: #3eb87f;
+  --ok-tint: rgba(62, 184, 127, 0.16);
+  --warn: #e5a33c;
+  --err: #ef6156;
+}
