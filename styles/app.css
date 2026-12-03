@@ -526,8 +526,174 @@ button:focus-visible, input:focus-visible {
 
 .tap-pad.is-pressed {
   transform: translateY(1px) scale(0.992);
-  border-color: var(--signal);
+  border-color: var(--ink);
+  background: var(--well-hover);
+}
+
+.tap-pad.flash-hit {
+  border-color: var(--ok);
+  background: var(--ok-tint);
+}
+
+.tap-pad.flash-close {
+  border-color: var(--warn);
+  background: var(--breath-tint);
+}
+
+.tap-pad.flash-far {
+  border-color: var(--err);
   background: var(--signal-tint);
+}
+
+/* 8+8 Continuation & 5-Sec Calibration Hardware LED Strip */
+.is-hidden {
+  display: none !important;
+}
+
+.special-strip {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.special-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.special-title {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.led-strip {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 12px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+
+.led-pip {
+  flex: 1;
+  height: 14px;
+  border-radius: 3px;
+  background: var(--well);
+  border: 1px solid var(--line);
+  transition: background-color 80ms ease, border-color 80ms ease;
+}
+
+.led-pip.is-gap {
+  margin-left: 10px;
+}
+
+.led-pip.is-prep {
+  background: var(--breath);
+  border-color: var(--breath);
+}
+
+.led-pip.is-beat {
+  background: var(--ink);
+  border-color: var(--ink);
+}
+
+.led-pip.is-tap {
+  background: var(--signal);
+  border-color: var(--signal);
+}
+
+.result-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.result-metric {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+
+.result-label {
+  font-size: 0.74rem;
+  color: var(--ink-muted);
+}
+
+.result-value {
+  font-family: var(--font-mono);
+  font-size: 1.12rem;
+  font-weight: 700;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.result-sub {
+  font-size: 0.72rem;
+  color: var(--ink-muted);
+}
+
+.special-error {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--signal-tint);
+  border: 1px solid var(--signal);
+  color: var(--ink);
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
+.cal-action-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-top: 6px;
+}
+
+.cal-trigger-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--ink);
+  background: var(--ink);
+  color: var(--bg);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+  white-space: nowrap;
+}
+
+.cal-trigger-btn:hover {
+  opacity: 0.88;
+}
+
+.cal-trigger-btn.is-active {
+  background: var(--signal);
+  border-color: var(--signal);
+  color: var(--signal-ink);
+}
+
+.version-pill {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--ink-subtle);
+  margin-left: auto;
 }
 
 .tap-pad-title {
@@ -546,6 +712,11 @@ button:focus-visible, input:focus-visible {
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+
+.meter-block.is-rail-hidden .meter-rail,
+.meter-block.is-rail-hidden .meter-scale {
+  display: none;
 }
 
 .meter-header {
@@ -746,7 +917,7 @@ button:focus-visible, input:focus-visible {
   padding: 6px 8px;
 }
 
-.seg-btn:hover:not(:disabled) {
+.seg-btn:hover:not(:disabled):not(.is-selected) {
   background: var(--well);
 }
 

@@ -1,5 +1,5 @@
-/* Vocal Rhythm Studio — Offline-First Service Worker */
-const CACHE_NAME = 'vocal-rhythm-studio-v2';
+/* Vocal Rhythm Studio — Network-First Offline-Capable Service Worker (v3 / App v2.0) */
+const CACHE_NAME = 'vocal-rhythm-studio-v3';
 
 const APP_ASSETS = [
   './',
@@ -13,6 +13,8 @@ const APP_ASSETS = [
   './src/main.js',
   './src/core/clock.js',
   './src/core/evaluator.js',
+  './src/core/calibration.js',
+  './src/core/continuation.js',
   './src/input/triggerBus.js',
   './src/state/store.js',
   './src/presets/progressions.js',
@@ -45,20 +47,18 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+/* Network-First with offline Cache fallback so iPhone PWA always picks up updates immediately when online */
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   event.respondWith(
-    caches.match(event.request).then((cached) => {
-      const fetchPromise = fetch(event.request)
-        .then((response) => {
-          if (response && response.ok && response.type === 'basic') {
-            const copy = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
-          }
-          return response;
-        })
-        .catch(() => cached);
-      return cached || fetchPromise;
-    })
+    fetch(event.request)
+      .then((response) => {
+        if (response && response.ok && response.type === 'basic') {
+          const copy = response.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+        }
+        return response;
+      })
+      .catch(() => caches.match(event.request))
   );
 });

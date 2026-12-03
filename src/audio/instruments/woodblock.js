@@ -1,13 +1,13 @@
 /**
  * Woodblock Metronome Plugin (Level 0 — Ultra-clean single transient).
- * Crisp <2ms attack with zero low-end bloom or chord sustain so beginners
- * can hear the exact mathematical moment of every beat with zero distraction.
+ * ADSR: Attack 1.5ms, Decay 36ms, Sustain 0%, Release 8ms.
+ * P-Center Pre-Roll: 2ms (aligns perceptual peak directly onto T = 0ms).
  */
 
 export function playWoodblock(ctx, dest, time, isDownbeat) {
-  const f1 = isDownbeat ? 1240 : 840;
-  const f2 = f1 * 2.02;
-  const dur = isDownbeat ? 0.036 : 0.03;
+  const f1 = isDownbeat ? 1480 : 1020;
+  const f2 = f1 * 2.01;
+  const dur = isDownbeat ? 0.038 : 0.032;
 
   const osc1 = ctx.createOscillator();
   osc1.type = 'sine';
@@ -24,8 +24,8 @@ export function playWoodblock(ctx, dest, time, isDownbeat) {
 
   const g2 = ctx.createGain();
   g2.gain.setValueAtTime(0.0001, time);
-  g2.gain.linearRampToValueAtTime(isDownbeat ? 0.16 : 0.11, time + 0.001);
-  g2.gain.exponentialRampToValueAtTime(0.0005, time + dur * 0.55);
+  g2.gain.linearRampToValueAtTime(isDownbeat ? 0.17 : 0.12, time + 0.001);
+  g2.gain.exponentialRampToValueAtTime(0.0005, time + dur * 0.52);
 
   osc1.connect(g1);
   osc2.connect(g2);
@@ -35,7 +35,7 @@ export function playWoodblock(ctx, dest, time, isDownbeat) {
   osc1.start(time);
   osc2.start(time);
   osc1.stop(time + dur + 0.008);
-  osc2.stop(time + dur * 0.6 + 0.006);
+  osc2.stop(time + dur * 0.56 + 0.006);
 }
 
 export const WoodblockPlugin = {
@@ -45,6 +45,8 @@ export const WoodblockPlugin = {
   subtitle: '極清脆起音 · 零干擾',
   usesChords: false,
   supportsSubClick: true,
+  preRollSec: 0.002,
+  adsr: { attackMs: 1.5, decayMs: 36, sustain: 0, releaseMs: 8 },
   stepCues: ['答', '—', '嗒', '—', '嗒', '—', '嗒', '—'],
   idleTip: '最純粹的清脆木魚點，專心感受「答—嗒—嗒—嗒」的穩定間隔',
   playStep({ ctx, dest, stepInBar, time }) {

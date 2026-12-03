@@ -1,25 +1,29 @@
-# 拍子練習室（Vocal Rhythm Studio）
+# 拍子練習室（Vocal Rhythm Studio v2.0）
 
-專為學唱歌設計的拍子、細分拍、吸氣點與進唱時機練習工具。採用零外部依賴原生 ES Modules 與獨立設計系統，支援 **iPhone Safari「加入主畫面」離線練習**。
+專為學唱歌設計的拍子、細分拍、吸氣點、進唱時機與內心穩拍練習工具。採用零外部依賴原生 ES Modules 與獨立設計系統，支援 **iPhone Safari「加入主畫面」離線練習**。
 
-## 核心功能
+線上使用：<https://jldder.github.io/vocal-rhythm-studio/>
 
-- **四種伴奏插件（由易到難）**：鼓組（入門）、抒情鋼琴（進階）、民謠切分刷扣吉他（實戰）、2·4 反拍純節拍器（高階）。
-- **四種流行歌常見進唱時機**：正拍進（`1`）、後半拍進（`1&`）、空一拍進（`2`）、弱起搶拍（`4&`），標註專屬吸氣點與進唱點。
-- **和弦進行切換**：2 小節快速循環（`C – Fmaj7`）與 4 小節流行萬用進行（`C – G – Am – F`）。
-- **行動端音訊與延遲優化**：
-  - 內建 iOS `audioSession.type = 'playback'` 與背景無聲 WAV 通道解鎖，繞過 iPhone 實體靜音開關限制。
-  - `MasterGain → DynamicsCompressor` 防止多音和弦破音。
-  - 觸控板採 `pointerdown` 瞬間判定（消除鬆手延遲），搭配中心歸零偏移量表、最近 5 次落點分布與智慧藍牙延遲補償建議。
-  - 支援靜音考驗、鋼琴／吉他／反拍專用「細分輔助導引」、螢幕常亮（Wake Lock）與切回背景自動保護。
+## v2.0 核心功能
+
+- **5 種伴奏樂器插件（ADSR 起音校準＋P-Center 聽覺重心對齊）**：
+  - **純節拍木魚**（基準 `-2ms`）、**鼓組**（加槌頭打擊瞬態 `-5ms`）、**抒情鋼琴**（敲槌瞬態 `-8ms`）、**民謠吉他**（負軌道預推 `-16ms` 對齊掃弦聽覺重心）、**2·4 反拍純節拍器**（`-2ms`）。
+- **6 種練習與測驗模式**：
+  - **每拍跟打（`1·2·3·4`）**：連續鎖拍＋即時顯示間隔穩定度（`Jitter ±ms`）。
+  - **8+8 續拍測驗（無延遲評測）**：先同步跟打 8 拍、停聲後自打 8 拍，量測完全不受手機喇叭或藍牙延遲影響的 **Jitter（±ms）** 與 **速度漂移（%）**。
+  - **4 種流行歌常見進唱時機**：正拍進（`1`）、後半拍進（`1&`）、空一拍進（`2`）、弱起搶拍（`4&`）。預設**每一小節皆計分**，並提供「預備小節（空拍再進）」開關（所見即所得動態隱藏非計分小節標籤）。
+- **5 秒個人硬體延遲自動校準**：跟打 100 BPM 木魚 8 下，以中位數演算法自動解出耳機／藍牙／個人提前量零點並一鍵套用。
+- **行動端零延遲音訊與穩定度優化**：
+  - 以 **0ms `WaveShaperNode` 軟限幅** 取代傳統具 6ms 前瞻延遲的 `DynamicsCompressorNode`，並配置獨立可中斷 `playbackBus`。
+  - 修正 HTML5 備援模式排程時間，搭配 `event.timeStamp` 扣除主執行緒事件排隊延遲、0ms 觸控板狀態閃光回饋、Network-First Service Worker 與 iOS 靜音開關通道解鎖。
 
 ## 模組化架構與擴充點
 
-- `src/core/clock.js`：通用多拍號 Lookahead 排程引擎（預留 3/4、6/8 與多小節擴充）。
-- `src/core/evaluator.js`：輸入來源無關的純函式時間判定與智慧校正模組。
-- `src/input/triggerBus.js`：可插拔輸入事件匯流排（已接入觸控與空白鍵，預留 V2 **麥克風發聲偵測 `MicOnsetTrigger`** 標準介面）。
-- `src/audio/instruments/registry.js`：樂器插件註冊表，新增樂器只需實作 `playStep` / `playFallback` 並呼叫 `registerInstrument`。
-- `src/presets/`：資料驅動的訓練菜單與和弦進行，未來新增特定歌曲進點練習譜無須修改核心引擎。
+- `src/core/clock.js`：通用多拍號 Lookahead 排程引擎（140ms 前瞻＋120ms 啟動緩衝，支援 2/4 小節與多拍號擴充）。
+- `src/core/evaluator.js`：純函式相位判定、延遲免疫間隔統計（Jitter / Tempo Drift）與抗離群值中位數校準求解器。
+- `src/core/calibration.js` / `src/core/continuation.js`：5 秒延遲校準與 8+8 續拍測驗純邏輯控制器。
+- `src/input/triggerBus.js`：硬體 `event.timeStamp` 補償輸入匯流排（預留 V2 **麥克風發聲偵測 `MicOnsetTrigger`** 介面）。
+- `src/audio/instruments/`：可插拔樂器插件系統（各樂器獨立定義 `adsr` 與 `preRollSec`）。
 
 ## 本地測試
 

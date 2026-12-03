@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>拍子練習室 — 唱歌節奏與進點訓練工具</title>
-  <meta name="description" content="專為學唱歌設計的拍子、細分拍、吸氣點與進唱時機練習室，支援鼓組、鋼琴、吉他與 2·4 反拍節拍器，可安裝於 iPhone 主畫面離線練習。" />
+  <meta name="description" content="專為學唱歌設計的拍子、細分拍、ADSR 聽覺拍點對齊與進唱時機練習室，支援木魚、鼓組、鋼琴、吉他、2·4 反拍、5 秒硬體延遲校準與 8+8 續拍測驗，可安裝於 iPhone 主畫面離線練習。" />
   <meta name="theme-color" content="#f2f1ec" media="(prefers-color-scheme: light)" />
   <meta name="theme-color" content="#121210" media="(prefers-color-scheme: dark)" />
 
@@ -52,7 +52,7 @@
     </div>
 
     <main class="workspace">
-      <!-- Left / Top Primary Console: Transport + Sequencer + Tap Pad -->
+      <!-- Left / Top Primary Console: Transport + Sequencer/LED Strip + Tap Pad -->
       <section class="console-panel" aria-label="主要節奏練習台">
         <!-- Transport & Sculptural Tempo Strip -->
         <div class="panel-band">
@@ -62,7 +62,7 @@
             <div class="tempo-readout" aria-label="速度控制">
               <button id="bpmMinus" type="button" class="nudge-btn" aria-label="降低 2 BPM">−</button>
               <div class="bpm-figure">
-                <span id="bpmNumber" class="bpm-number">78</span>
+                <span id="bpmNumber" class="bpm-number">92</span>
                 <span class="bpm-unit">BPM</span>
               </div>
               <button id="bpmPlus" type="button" class="nudge-btn" aria-label="增加 2 BPM">+</button>
@@ -75,7 +75,7 @@
               type="range"
               min="55"
               max="130"
-              value="78"
+              value="92"
               aria-label="調整節拍速度"
               class="range-slider"
             />
@@ -83,15 +83,17 @@
           </div>
         </div>
 
-        <!-- Bar Progression & 8-Step Sequencer -->
+        <!-- Bar Progression & 8-Step Sequencer (or 8+8 / Calibration LED Strip) -->
         <div class="panel-band">
-          <div class="bar-strip">
+          <div id="barStrip" class="bar-strip">
             <div id="barPills" class="bar-pills" aria-label="小節與和弦進度"></div>
-            <span id="cueSummary" class="cue-summary">4&amp; 吸氣 → 1 開口</span>
+            <span id="cueSummary" class="cue-summary">每小節皆測 · 4&amp; 吸氣 → 1 開口</span>
           </div>
 
           <div id="stepGrid" class="step-grid" role="group" aria-label="八分細分拍格"></div>
-          <p id="liveCueLine" class="live-cue-line">按「開始」聽 1 小節抓速度，再預判進唱點同時落下</p>
+          <div id="specialStrip" class="special-strip is-hidden" aria-live="polite"></div>
+
+          <p id="liveCueLine" class="live-cue-line">每小節對應拍點皆計分，全樂器已對齊聽覺拍點</p>
         </div>
 
         <!-- Tactile Hardware Tap Pad + Studio Timing Rail -->
@@ -101,9 +103,9 @@
             <span class="tap-pad-sub">別等聽到才反應，與伴奏同時落下<span class="desktop-only">（空白鍵亦可觸發）</span></span>
           </button>
 
-          <div class="meter-block">
+          <div id="meterBlock" class="meter-block">
             <div class="meter-header">
-              <span id="tapFeedback" class="tap-feedback">預判拍點落下，即時顯示搶拍 / 拖拍毫秒數</span>
+              <span id="tapFeedback" class="tap-feedback">預判拍點落下，綠區 ±70ms 內皆算在拍上</span>
               <span id="streakReadout" class="streak-readout"></span>
             </div>
 
@@ -133,17 +135,17 @@
         <div class="panel-band">
           <h2 class="section-label">
             <span>伴奏樂器</span>
-            <span class="section-note">單音暖身 → 樂器實戰</span>
+            <span class="section-note">全樂器已校準 ADSR 聽覺重心</span>
           </h2>
           <div id="instrumentGrid" class="seg-grid-4" role="group" aria-label="選擇伴奏樂器"></div>
         </div>
 
         <div class="panel-band">
           <h2 class="section-label">
-            <span>練習與進唱時機</span>
+            <span>練習模式與進唱時機</span>
             <span id="patternNote" class="section-note"></span>
           </h2>
-          <div id="patternGrid" class="seg-grid-4" role="group" aria-label="選擇進唱時機"></div>
+          <div id="patternGrid" class="seg-grid-4" role="group" aria-label="選擇練習與進唱時機"></div>
         </div>
 
         <div class="panel-band">
@@ -163,8 +165,16 @@
         </div>
 
         <div class="panel-band">
-          <h2 class="section-label"><span>進階訓練與音訊校正</span></h2>
+          <h2 class="section-label"><span>進階訓練與硬體延遲校準</span></h2>
           <div class="toggle-list">
+            <div class="toggle-row">
+              <div class="toggle-copy">
+                <span class="toggle-title">預備小節（空拍再進）</span>
+                <span id="prepBarDesc" class="toggle-desc">關閉時每小節對應拍點皆計分；開啟後先聽預備小節再進唱</span>
+              </div>
+              <button id="prepBarSwitch" type="button" class="switch-btn" aria-pressed="false" aria-label="開關預備小節模式"></button>
+            </div>
+
             <div class="toggle-row">
               <div class="toggle-copy">
                 <span class="toggle-title">靜音考驗</span>
@@ -191,8 +201,8 @@
 
             <div class="toggle-row">
               <div class="toggle-copy">
-                <span class="toggle-title">耳機／藍牙補償</span>
-                <span class="toggle-desc">固定偏移時可微調或點擊上方智慧補償</span>
+                <span class="toggle-title">耳機／手機延遲補償</span>
+                <span class="toggle-desc">先跑「5 秒校準」自動抓出這支手機與耳機的零點</span>
               </div>
               <div class="latency-controls">
                 <button id="latMinus" type="button" class="nudge-btn" aria-label="減少 20 毫秒補償">−</button>
@@ -200,6 +210,11 @@
                 <button id="latPlus" type="button" class="nudge-btn" aria-label="增加 20 毫秒補償">+</button>
                 <button id="latReset" type="button" class="ghost-link">歸零</button>
               </div>
+            </div>
+
+            <div class="cal-action-row">
+              <button id="calibrateBtn" type="button" class="cal-trigger-btn">5 秒自動校準延遲</button>
+              <span class="toggle-desc">聽 2 拍後跟打 8 下，自動補償喇叭／藍牙與反應零點</span>
             </div>
           </div>
         </div>
@@ -212,7 +227,8 @@
           <div id="checklist" class="checklist"></div>
           <div class="roadmap-footer">
             <span id="micRoadmapIcon"></span>
-            <span>下一階段架構已預留：麥克風開口發聲自動進點偵測</span>
+            <span>下一階段預留：麥克風開口發聲自動偵測</span>
+            <span id="appVersionPill" class="version-pill">v2.0</span>
           </div>
         </div>
       </aside>
@@ -222,7 +238,7 @@
   <!-- iPhone Add-to-Home-Screen Guide & Live Audio Diagnostics Dialog -->
   <dialog id="installDialog" class="sheet-dialog" aria-labelledby="installDialogTitle">
     <div class="sheet-head">
-      <h2 id="installDialogTitle" class="sheet-title">安裝到 iPhone 主畫面 &amp; 音訊狀態</h2>
+      <h2 id="installDialogTitle" class="sheet-title">安裝到 iPhone 主畫面 &amp; 音訊診斷</h2>
       <button id="closeInstallDialog" type="button" class="tool-btn icon-only" aria-label="關閉視窗">
         <span id="closeDialogIcon"></span>
       </button>
@@ -235,7 +251,7 @@
         <li>之後從桌面圖示開啟即為全螢幕獨立 App，且支援<strong>離線練習</strong>。</li>
       </ol>
       <div>
-        <div class="section-label" style="margin-bottom: 6px;"><span>目前音訊診斷</span></div>
+        <div class="section-label" style="margin-bottom: 6px;"><span>目前音訊與 ADSR 診斷</span></div>
         <dl id="diagGrid" class="diag-grid"></dl>
       </div>
     </div>

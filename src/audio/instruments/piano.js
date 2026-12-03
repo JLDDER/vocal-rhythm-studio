@@ -1,18 +1,20 @@
 /**
  * Pop Ballad Piano Accompaniment Plugin (Level 2 — Quarter-note chord pulse).
- * Plays warm acoustic-style chords on Beats 1, 2, 3, 4; omits & subdivisions
- * so singers learn to maintain internal eighth-note division.
+ * v2.0 ADSR / P-Center fix:
+ * - Tightened chord Attack to 3ms + added realistic felt-hammer contact transient (2ms)
+ *   so beat placement feels crisp and authoritative instead of woolly.
+ * - P-Center Pre-Roll: 8ms.
  */
 
 function playPianoChord(ctx, dest, notes, time, isStrong, isDownbeat) {
   const filter = ctx.createBiquadFilter();
   filter.type = 'lowpass';
-  filter.frequency.setValueAtTime(isDownbeat ? 2600 : (isStrong ? 2100 : 1550), time);
-  filter.frequency.exponentialRampToValueAtTime(720, time + (isStrong ? 0.52 : 0.34));
+  filter.frequency.setValueAtTime(isDownbeat ? 2900 : (isStrong ? 2300 : 1700), time);
+  filter.frequency.exponentialRampToValueAtTime(760, time + (isStrong ? 0.50 : 0.34));
   filter.Q.setValueAtTime(0.8, time);
   filter.connect(dest);
 
-  const dur = isStrong ? 0.68 : 0.42;
+  const dur = isStrong ? 0.65 : 0.42;
 
   notes.forEach((freq, idx) => {
     const isBass = idx === 0;
@@ -29,13 +31,13 @@ function playPianoChord(ctx, dest, notes, time, isStrong, isDownbeat) {
 
     const g1 = ctx.createGain();
     g1.gain.setValueAtTime(0.0001, time);
-    g1.gain.linearRampToValueAtTime(peak, time + 0.006);
+    g1.gain.linearRampToValueAtTime(peak, time + 0.003);
     g1.gain.exponentialRampToValueAtTime(0.0001, time + dur);
 
     const g2 = ctx.createGain();
     g2.gain.setValueAtTime(0.0001, time);
-    g2.gain.linearRampToValueAtTime(peak * 0.28, time + 0.004);
-    g2.gain.exponentialRampToValueAtTime(0.0001, time + dur * 0.45);
+    g2.gain.linearRampToValueAtTime(peak * 0.30, time + 0.0025);
+    g2.gain.exponentialRampToValueAtTime(0.0001, time + dur * 0.42);
 
     osc1.connect(g1);
     osc2.connect(g2);
@@ -45,8 +47,22 @@ function playPianoChord(ctx, dest, notes, time, isStrong, isDownbeat) {
     osc1.start(time);
     osc2.start(time);
     osc1.stop(time + dur + 0.03);
-    osc2.stop(time + dur * 0.48 + 0.02);
+    osc2.stop(time + dur * 0.45 + 0.02);
   });
+
+  // Subtle felt-hammer transient on the top note for unmistakable rhythmic attack
+  const topFreq = notes[notes.length - 1] * 3;
+  const hammer = ctx.createOscillator();
+  const hg = ctx.createGain();
+  hammer.type = 'sine';
+  hammer.frequency.setValueAtTime(Math.min(3600, topFreq), time);
+  hg.gain.setValueAtTime(0.0001, time);
+  hg.gain.linearRampToValueAtTime(isDownbeat ? 0.065 : (isStrong ? 0.045 : 0.03), time + 0.0018);
+  hg.gain.exponentialRampToValueAtTime(0.0001, time + 0.024);
+  hammer.connect(hg);
+  hg.connect(dest);
+  hammer.start(time);
+  hammer.stop(time + 0.028);
 }
 
 export const PianoPlugin = {
@@ -56,6 +72,8 @@ export const PianoPlugin = {
   subtitle: '四拍和弦',
   usesChords: true,
   supportsSubClick: true,
+  preRollSec: 0.008,
+  adsr: { attackMs: 3, decayMs: 650, sustain: 0, releaseMs: 30 },
   stepCues: ['重弦', '—', '和弦', '—', '重弦', '—', '和弦', '—'],
   idleTip: '鋼琴只彈四個正拍，心裡自己補上「&」細分拍（初練可開輔助導引）',
   playStep({ ctx, dest, stepInBar, chord, time }) {

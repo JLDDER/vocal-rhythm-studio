@@ -1,6 +1,9 @@
 /**
  * Meter-agnostic Web Audio lookahead scheduler + synchronized visual queue.
- * Includes runaway-clamp protection when mobile devices wake from sleep/background.
+ * Fixes:
+ * - Only clears scheduledByStep when timing geometry (bpm/meter/bars) actually changes
+ * - Safe 120ms default lead-in so Beat 1 negative pre-roll (e.g. Guitar -16ms) is never clipped
+ * - Runaway-clamp protection when mobile devices wake from sleep/background
  */
 
 export class RhythmClock {
@@ -23,12 +26,12 @@ export class RhythmClock {
     this.requestFrame = requestFrame;
     this.cancelFrame = cancelFrame;
 
-    this.bpm = 78;
+    this.bpm = 92;
     this.beatsPerBar = 4;
     this.subPerBeat = 2;
     this.barsPerCycle = 2;
 
-    this.lookaheadSec = 0.12;
+    this.lookaheadSec = 0.14;
     this.schedulerIntervalMs = 25;
     this.maxDriftSec = 0.45;
 
@@ -54,25 +57,46 @@ export class RhythmClock {
     return 60 / this.bpm / this.subPerBeat;
   }
 
+  /**
+   * Updates clock geometry. Returns true if timing actually changed.
+   * Crucially leaves scheduledByStep intact when unrelated UI state triggers sync!
+   */
   configure({ bpm, beatsPerBar, subPerBeat, barsPerCycle } = {}) {
+    let changed = false;
     const prevCycle = this.getCycleSteps();
-    if (Number.isFinite(bpm)) this.bpm = bpm;
-    if (Number.isFinite(beatsPerBar)) this.beatsPerBar = beatsPerBar;
-    if (Number.isFinite(subPerBeat)) this.subPerBeat = subPerBeat;
-    if (Number.isFinite(barsPerCycle)) this.barsPerCycle = barsPerCycle;
+
+    if (Number.isFinite(bpm) && bpm !== this.bpm) {
+      this.bpm = bpm;
+      changed = true;
+    }
+    if (Number.isFinite(beatsPerBar) && beatsPerBar !== this.beatsPerBar) {
+      this.beatsPerBar = beatsPerBar;
+      changed = true;
+    }
+    if (Number.isFinite(subPerBeat) && subPerBeat !== this.subPerBeat) {
+      this.subPerBeat = subPerBeat;
+      changed = true;
+    }
+    if (Number.isFinite(barsPerCycle) && barsPerCycle !== this.barsPerCycle) {
+      this.barsPerCycle = barsPerCycle;
+      changed = true;
+    }
+
+    if (!changed) return false;
 
     const nextCycle = this.getCycleSteps();
     if (nextCycle !== prevCycle) {
       this.nextStep = this.nextStep % nextCycle;
     }
     this.scheduledByStep.clear();
+    return true;
   }
 
-  start(leadInSec = 0.05) {
+  start(leadInSec = 0.12) {
     this.stop();
     this.running = true;
     this.nextStep = 0;
-    this.nextStepTime = this.getNowSec() + leadInSec;
+    this.nextStepTime = this.getNowSec() + Math.max(0.06, leadInSec);
     this.lastVisualStep = -1;
     this.visualQueue = [];
     this.scheduledByStep.clear();
@@ -101,7 +125,7 @@ export class RhythmClock {
 
   /**
    * Returns all candidate audio timestamps (past buffered + next upcoming)
-   * across one or more target cycle steps (e.g., single vocal entry OR every main beat).
+   * across one or more target cycle steps (e.g., every bar's Beat 1, or every main beat).
    */
   getTargetTimestampsForSteps(targetCycleSteps) {
     const cycleSteps = this.getCycleSteps();
@@ -125,7 +149,7 @@ export class RhythmClock {
 
     // Guard against mobile background/sleep drift: never burst-fire missed notes
     if (now - this.nextStepTime > this.maxDriftSec) {
-      this.nextStepTime = now + 0.05;
+      this.nextStepTime = now + 0.08;
       this.visualQueue = [];
       this.scheduledByStep.clear();
     }

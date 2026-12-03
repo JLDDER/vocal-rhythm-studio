@@ -1,8 +1,23 @@
 /**
  * Pluggable Input Trigger Bus.
- * Decouples HOW a singer signals their vocal entry (touch pad, Spacebar, or future V2 Microphone Onset Detector)
- * from timing evaluation and UI rendering.
+ * v2.0 improvement: uses hardware DOM event.timeStamp to subtract main-thread queue lag
+ * so touch/keyboard timestamps reflect the exact millisecond of physical contact.
  */
+
+function computeEventAgeSec(domEvent) {
+  if (!domEvent || typeof domEvent.timeStamp !== 'number' || domEvent.timeStamp <= 0) {
+    return 0;
+  }
+  if (typeof performance === 'undefined' || typeof performance.now !== 'function') {
+    return 0;
+  }
+  const ageMs = performance.now() - domEvent.timeStamp;
+  // Guard against synthetic events or cross-epoch timestamps on older engines
+  if (!Number.isFinite(ageMs) || ageMs < 0 || ageMs > 80) {
+    return 0;
+  }
+  return ageMs / 1000;
+}
 
 export class TriggerBus {
   constructor(getTimestampSec) {
@@ -16,8 +31,9 @@ export class TriggerBus {
     return () => this.handlers.delete(handler);
   }
 
-  emit({ source, timestampSec = null, confidence = 1.0 }) {
-    const ts = Number.isFinite(timestampSec) ? timestampSec : this.getTimestampSec();
+  emit({ source, timestampSec = null, eventAgeSec = 0, confidence = 1.0 }) {
+    const rawNow = Number.isFinite(timestampSec) ? timestampSec : this.getTimestampSec();
+    const ts = Math.max(0, rawNow - Math.max(0, Number(eventAgeSec) || 0));
     const event = { source, timestampSec: ts, confidence };
     this.handlers.forEach((fn) => fn(event));
   }
@@ -45,20 +61,19 @@ export class TriggerBus {
   }
 }
 
-/**
- * Standard pointerdown touch/mouse trigger (eliminates 60–130ms mouseup/click release delay).
- */
 export function createPointerPadSource(buttonEl) {
   return (emit) => {
     const onPointerDown = (e) => {
+      const eventAgeSec = computeEventAgeSec(e);
       e.preventDefault();
-      emit({ confidence: 1.0 });
+      emit({ eventAgeSec, confidence: 1.0 });
       buttonEl.blur();
     };
     const onKeyDown = (e) => {
       if (e.code === 'Enter' && !e.repeat) {
+        const eventAgeSec = computeEventAgeSec(e);
         e.preventDefault();
-        emit({ confidence: 1.0 });
+        emit({ eventAgeSec, confidence: 1.0 });
       }
     };
     buttonEl.addEventListener('pointerdown', onPointerDown);
@@ -70,9 +85,6 @@ export function createPointerPadSource(buttonEl) {
   };
 }
 
-/**
- * Standard Spacebar keyboard trigger (ignores held key-repeat).
- */
 export function createSpacebarSource(win, { isPlaying, onStart }) {
   return (emit) => {
     const onKeyDown = (e) => {
@@ -81,7 +93,8 @@ export function createSpacebarSource(win, { isPlaying, onStart }) {
       if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
       e.preventDefault();
       if (e.repeat) return;
-      if (isPlaying()) emit({ confidence: 1.0 });
+      const eventAgeSec = computeEventAgeSec(e);
+      if (isPlaying()) emit({ eventAgeSec, confidence: 1.0 });
       else if (onStart) onStart();
     };
     win.addEventListener('keydown', onKeyDown);
@@ -89,11 +102,6 @@ export function createSpacebarSource(win, { isPlaying, onStart }) {
   };
 }
 
-/**
- * V2 Extension Contract: Microphone Vocal Onset Trigger.
- * Future implementation attaches an AudioWorklet / AnalyserNode energy-flux detector
- * and calls `emit({ timestampSec, confidence })` whenever the singer starts phonating.
- */
 export const MIC_ONSET_CONTRACT = Object.freeze({
   id: 'mic',
   version: '2.0-planned',
